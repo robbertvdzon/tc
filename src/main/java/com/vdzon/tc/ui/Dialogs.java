@@ -97,7 +97,7 @@ final class Dialogs {
         d.setHeaderText(null);
         ListView<String> list = new ListView<>(FXCollections.observableArrayList(items));
         list.setFixedCellSize(26);
-        list.setPrefSize(640, Math.max(160, Math.min(items.size() * 26 + 12, 440)));
+        list.setPrefSize(640, Math.max(160, Math.min(items.size() * 26 + 30, 440)));
         list.getStyleClass().add("choose-list");
         d.getDialogPane().getStylesheets().add(Dialogs.class.getResource("/tc.css").toExternalForm());
         // lange paden vooraan afkappen in plaats van horizontaal scrollen

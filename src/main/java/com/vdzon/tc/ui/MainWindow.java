@@ -826,6 +826,10 @@ public final class MainWindow implements FilePanel.Host {
 
     private void chooseDrive(FilePanel target) {
         Map<String, Path> places = new LinkedHashMap<>();
+        // bovenaan en dus standaard gekozen: de map van het andere paneel
+        FilePanel source = target == left ? right : left;
+        places.put(ZipOps.display(source.dir()) + (target == left ? "   (zelfde als rechts)" : "   (zelfde als links)"),
+                source.dir());
         places.put("Thuismap", HOME);
         for (String name : List.of("Desktop", "Documents", "Downloads")) {
             if (Files.isDirectory(HOME.resolve(name))) places.put(name, HOME.resolve(name));
