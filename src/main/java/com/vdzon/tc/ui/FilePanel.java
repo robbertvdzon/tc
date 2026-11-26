@@ -2,6 +2,8 @@ package com.vdzon.tc.ui;
 
 import com.vdzon.tc.fs.DirLister;
 import com.vdzon.tc.fs.FileEntry;
+import com.vdzon.tc.fs.FileOps;
+import com.vdzon.tc.fs.Remote;
 import com.vdzon.tc.fs.Formats;
 import com.vdzon.tc.fs.SortKey;
 import com.vdzon.tc.fs.Wildcard;
@@ -14,8 +16,11 @@ import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.Node;
+import javafx.scene.control.skin.TableColumnHeader;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -142,6 +147,20 @@ public final class FilePanel extends VBox {
                 }
             });
             return row;
+        });
+        // klik op een kolomtitel sorteert, net als ⌥F3 t/m ⌥F6; nog een klik keert de volgorde om
+        table.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {
+            if (e.getButton() != MouseButton.PRIMARY) return;
+            Node node = e.getPickResult().getIntersectedNode();
+            while (node != null && !(node instanceof TableColumnHeader)) node = node.getParent();
+            if (!(node instanceof TableColumnHeader header)) return;
+            Object column = header.getTableColumn();
+            SortKey key = column == nameCol ? SortKey.NAME : column == extCol ? SortKey.EXT
+                    : column == sizeCol ? SortKey.SIZE : column == dateCol ? SortKey.DATE : null;
+            if (key == null) return;
+            e.consume();
+            setSort(key);
+            focus();
         });
         table.focusedProperty().addListener((obs, was, is) -> {
             if (is) host.activated(this);
@@ -564,7 +583,27 @@ public final class FilePanel extends VBox {
         updateStatus();
     }
 
+    /**
+     * Haalt tabs en geschiedenis weg van paden die niet meer bestaan, bijvoorbeeld na het
+     * verbreken van een FTP-verbinding. Zulke tabs gaan naar de thuismap.
+     */
+    public void evict(java.util.function.Predicate<Path> gone) {
+        boolean activeAffected = gone.test(tab().dir);
+        for (Tab t : tabs) {
+            t.history.removeIf(gone);
+            if (gone.test(t.dir)) {
+                t.dir = t.history.isEmpty() ? HOME : t.history.get(t.history.size() - 1);
+                t.cursorName = null;
+            }
+            if (t.history.isEmpty()) t.history.add(t.dir);
+            t.historyIndex = t.history.size() - 1;
+        }
+        if (activeAffected) showTab();
+        else refreshChrome();
+    }
+
     private static String tabTitle(Path dir) {
+        if (Remote.isRemote(dir) && dir.getParent() == null) return Remote.siteOf(dir).host();
         if (ZipOps.inZip(dir) && dir.getParent() == null) {
             Path zip = ZipOps.zipFileOf(dir);
             return zip == null ? "zip" : DirLister.nameOf(zip);
@@ -594,7 +633,7 @@ public final class FilePanel extends VBox {
     }
 
     private static String freeSpace(Path dir) {
-        if (ZipOps.inZip(dir)) return "";
+        if (!FileOps.isDefault(dir)) return "";
         try {
             return Formats.size(Files.getFileStore(dir).getUsableSpace());
         } catch (IOException | RuntimeException e) {
@@ -605,6 +644,9 @@ public final class FilePanel extends VBox {
     static String describe(Throwable e) {
         if (e instanceof AccessDeniedException) return "Geen toegang.";
         if (e instanceof java.nio.file.NoSuchFileException) return "Bestaat niet (meer).";
+        if (e instanceof java.net.UnknownHostException) return "Onbekende server: " + e.getMessage();
+        if (e instanceof java.net.ConnectException) return "Kan geen verbinding maken met de server.";
+        if (e instanceof java.net.SocketTimeoutException) return "De server reageert niet.";
         return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
     }
 }

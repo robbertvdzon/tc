@@ -29,7 +29,7 @@ rm -rf target/dist
     --main-jar tc.jar \
     --main-class com.vdzon.tc.Launcher \
     --icon packaging/tc.icns \
-    --add-modules java.base,java.desktop,java.logging,java.xml,java.sql,java.naming,jdk.unsupported,jdk.zipfs,jdk.charsets \
+    --add-modules java.base,java.desktop,java.logging,java.xml,java.sql,java.naming,jdk.unsupported,jdk.zipfs,jdk.charsets,jdk.crypto.ec \
     --java-options "-Xmx1g" \
     --dest target/dist
 

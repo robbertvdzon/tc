@@ -64,8 +64,23 @@ Opbouw van de code in `src/main/java/com/vdzon/tc`:
 | `config` | Wat tussen twee sessies bewaard blijft. |
 | `ui` | Hoofdvenster, bestandspaneel, dialogen, viewer, zoekvenster. |
 
-## Bekende beperkingen van versie 1
+## FTP
+
+`⌃N` opent een nieuwe verbinding, `⌃F` toont de bewaarde servers en `⌃⇧F` verbreekt de
+verbinding. Een server gedraagt zich daarna als een gewone map: `F3` bekijken, `F5`/`F6`
+kopiëren en verplaatsen in beide richtingen, `F7` nieuwe map, `F8` verwijderen, `⇧F6`
+hernoemen. In de padbalk en in het kopieervenster staat een server als
+`ftp://gebruiker@server/pad`.
+
+- Wachtwoorden worden nooit opgeslagen; je typt ze bij elke verbinding opnieuw.
+- FTP en FTPS (expliciete TLS) worden ondersteund, SFTP niet. Gewone FTP stuurt je
+  wachtwoord onversleuteld over het netwerk.
+- FTPS is niet tegen een echte server getest; FTP wel tegen een testserver.
+- `F4` (bewerken) werkt niet rechtstreeks op de server: kopieer het bestand eerst naar je Mac.
+- Handmatig testen kan tegen de nepserver in `src/test/java/com/vdzon/tc/fs/TestFtpServer.java`
+  (localhost, poort 2199).
+
+## Bekende beperkingen
 
 - In een zip-bestand kun je bladeren, bekijken en eruit kopiëren, maar niet erin schrijven.
-- Geen commandoregel, multi-rename, mappen vergelijken of FTP; die staan als `v2` of
-  `later` in SHORTCUTS.md.
+- Geen commandoregel, multi-rename of mappen vergelijken.

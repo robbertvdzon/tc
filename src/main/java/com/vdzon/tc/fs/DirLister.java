@@ -15,6 +15,11 @@ public final class DirLister {
     private DirLister() {}
 
     public static List<FileEntry> list(Path dir, boolean showHidden) throws IOException {
+        if (Remote.isRemote(dir)) {
+            List<FileEntry> remote = new ArrayList<>(Remote.list(dir));
+            if (!showHidden) remote.removeIf(e -> e.name().startsWith("."));
+            return remote;
+        }
         List<FileEntry> result = new ArrayList<>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
             for (Path p : stream) {

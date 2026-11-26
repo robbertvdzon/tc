@@ -1,6 +1,7 @@
 package com.vdzon.tc.ui;
 
 import com.vdzon.tc.fs.FileOps;
+import com.vdzon.tc.fs.Remote;
 import com.vdzon.tc.fs.ZipOps;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -8,7 +9,12 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.OverrunStyle;
@@ -143,6 +149,60 @@ final class Dialogs {
         Platform.runLater(list::requestFocus);
         Optional<Integer> result = d.showAndWait();
         return result.isPresent() && result.get() >= 0 ? OptionalInt.of(result.get()) : OptionalInt.empty();
+    }
+
+    record FtpInput(Remote.Site site, char[] password, boolean save) {}
+
+    /** Venster voor een FTP-verbinding. Het wachtwoord wordt alleen voor deze sessie gebruikt. */
+    static Optional<FtpInput> ftp(Window owner, Remote.Site initial) {
+        Dialog<FtpInput> d = new Dialog<>();
+        d.initOwner(owner);
+        d.setTitle("Verbinden met FTP-server");
+        d.setHeaderText(null);
+        TextField host = new TextField(initial == null ? "" : initial.host());
+        TextField port = new TextField(initial == null ? "21" : String.valueOf(initial.port()));
+        TextField user = new TextField(initial == null ? "" : initial.user());
+        PasswordField password = new PasswordField();
+        TextField dir = new TextField(initial == null ? "/" : initial.dir());
+        CheckBox secure = new CheckBox("Versleuteld (FTPS, expliciete TLS)");
+        secure.setSelected(initial != null && initial.secure());
+        CheckBox save = new CheckBox("Server bewaren (zonder wachtwoord)");
+        save.setSelected(true);
+        host.setPromptText("ftp.voorbeeld.nl");
+        user.setPromptText("leeg = anoniem");
+        host.setPrefColumnCount(28);
+        port.setPrefColumnCount(5);
+        GridPane grid = new GridPane();
+        grid.setHgap(8);
+        grid.setVgap(8);
+        grid.addRow(0, new Label("Server:"), host, new Label("Poort:"), port);
+        grid.add(new Label("Gebruiker:"), 0, 1);
+        grid.add(user, 1, 1, 3, 1);
+        grid.add(new Label("Wachtwoord:"), 0, 2);
+        grid.add(password, 1, 2, 3, 1);
+        grid.add(new Label("Map:"), 0, 3);
+        grid.add(dir, 1, 3, 3, 1);
+        grid.add(secure, 1, 4, 3, 1);
+        grid.add(save, 1, 5, 3, 1);
+        d.getDialogPane().setContent(grid);
+        ButtonType connect = new ButtonType("Verbinden", ButtonBar.ButtonData.OK_DONE);
+        d.getDialogPane().getButtonTypes().addAll(connect, ButtonType.CANCEL);
+        dutchButtons(d);
+        Button connectButton = (Button) d.getDialogPane().lookupButton(connect);
+        connectButton.disableProperty().bind(host.textProperty().isEmpty());
+        d.setResultConverter(b -> {
+            if (b != connect) return null;
+            int portNumber;
+            try {
+                portNumber = Integer.parseInt(port.getText().trim());
+            } catch (NumberFormatException e) {
+                portNumber = 21;
+            }
+            Remote.Site site = new Remote.Site(host.getText(), portNumber, user.getText(), secure.isSelected(), dir.getText());
+            return new FtpInput(site, password.getText().toCharArray(), save.isSelected());
+        });
+        Platform.runLater(() -> (initial == null ? host : password).requestFocus());
+        return d.showAndWait();
     }
 
     private static void dutchButtons(Dialog<?> d) {

@@ -22,6 +22,17 @@ public final class Settings {
         public boolean ascending = true;
     }
 
+    /** Een bewaarde FTP-verbinding. Wachtwoorden worden nooit opgeslagen. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class FtpSite {
+        public String host = "";
+        public int port = 21;
+        public String user = "";
+        public String dir = "/";
+        public boolean secure;
+    }
+
+    public List<FtpSite> ftpSites = new ArrayList<>();
     public List<TabState> left = new ArrayList<>();
     public List<TabState> right = new ArrayList<>();
     public int leftActive;

@@ -31,7 +31,7 @@ public final class ZipOps {
     }
 
     public static boolean inZip(Path p) {
-        return p.getFileSystem() != FileSystems.getDefault();
+        return "jar".equals(p.getFileSystem().provider().getScheme());
     }
 
     /** De hoofdmap binnen het zip-bestand; opent het bestand als dat nog niet gebeurd is. */
@@ -70,8 +70,9 @@ public final class ZipOps {
         }
     }
 
-    /** Leesbaar pad, ook voor paden binnen een zip. */
+    /** Leesbaar pad, ook voor paden binnen een zip of op een FTP-server. */
     public static String display(Path p) {
+        if (Remote.isRemote(p)) return Remote.display(p);
         if (!inZip(p)) return p.toString();
         Path zip = zipFileOf(p);
         String inner = p.toString();

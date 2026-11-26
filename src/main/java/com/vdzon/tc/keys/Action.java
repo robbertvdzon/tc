@@ -53,6 +53,11 @@ public enum Action {
     TO_RIGHT("Navigatie", "Map naar het rechterpaneel", "alt+RIGHT"),
     SWAP_PANELS("Navigatie", "Panelen omwisselen", "ctrl+U"),
 
+    // FTP
+    FTP_CONNECT("FTP", "Verbinden met server", "ctrl+F"),
+    FTP_NEW("FTP", "Nieuwe verbinding", "ctrl+N"),
+    FTP_DISCONNECT("FTP", "Verbinding verbreken", "ctrl+shift+F"),
+
     // Tabs
     NEW_TAB("Tabs", "Nieuwe tab", "cmd+T", "ctrl+T"),
     CLOSE_TAB("Tabs", "Tab sluiten", "cmd+W", "ctrl+W"),

@@ -4,6 +4,7 @@ import com.vdzon.tc.config.Settings;
 import com.vdzon.tc.fs.DirLister;
 import com.vdzon.tc.fs.FileEntry;
 import com.vdzon.tc.fs.FileOps;
+import com.vdzon.tc.fs.Remote;
 import com.vdzon.tc.fs.SortKey;
 import com.vdzon.tc.fs.Trash;
 import com.vdzon.tc.fs.Wildcard;
@@ -96,6 +97,10 @@ public final class MainWindow implements FilePanel.Host {
             stage.setY(settings.y);
         }
         stage.setOnHidden(e -> saveState());
+        scene.addEventFilter(KeyEvent.KEY_RELEASED,
+                e -> showFunctionKeys(e.isShiftDown(), e.isControlDown(), e.isAltDown(), e.isMetaDown()));
+        // na ⌘Tab naar een andere app komt de loslaat-gebeurtenis niet meer binnen
+        stage.focusedProperty().addListener((obs, was, is) -> showFunctionKeys(false, false, false, false));
 
         left.init(restoreTabs(settings.left), settings.leftActive);
         right.init(restoreTabs(settings.right), settings.rightActive);
@@ -125,18 +130,49 @@ public final class MainWindow implements FilePanel.Host {
         return bar;
     }
 
+    private static final KeyCode[] FUNCTION_KEYS = {KeyCode.F1, KeyCode.F2, KeyCode.F3, KeyCode.F4, KeyCode.F5,
+            KeyCode.F6, KeyCode.F7, KeyCode.F8, KeyCode.F9};
+    private final Button[] functionButtons = new Button[FUNCTION_KEYS.length];
+    private String shownModifiers = null;
+
     private HBox functionBar() {
         HBox bar = new HBox(4);
         bar.getStyleClass().add("function-bar");
-        for (Action a : List.of(Action.VIEW, Action.EDIT, Action.COPY, Action.MOVE, Action.MKDIR, Action.DELETE)) {
-            Button b = new Button(keys.display(a) + " " + a.label());
+        for (int i = 0; i < FUNCTION_KEYS.length; i++) {
+            Button b = new Button();
             b.setFocusTraversable(false);
             b.setMaxWidth(Double.MAX_VALUE);
-            b.setOnAction(e -> run(a));
+            b.setMinWidth(0);
+            b.setPrefWidth(100);
+            b.setOnAction(e -> {
+                if (b.getUserData() instanceof Action a) run(a);
+            });
             HBox.setHgrow(b, Priority.ALWAYS);
+            functionButtons[i] = b;
             bar.getChildren().add(b);
         }
+        showFunctionKeys(false, false, false, false);
         return bar;
+    }
+
+    /** De knoppenbalk toont wat F1 t/m F9 doen met de modifiers die nu ingedrukt zijn. */
+    private void showFunctionKeys(boolean shift, boolean ctrl, boolean alt, boolean cmd) {
+        String state = "" + shift + ctrl + alt + cmd;
+        if (state.equals(shownModifiers)) return;
+        shownModifiers = state;
+        for (int i = 0; i < FUNCTION_KEYS.length; i++) {
+            KeyCombo combo = new KeyCombo(FUNCTION_KEYS[i], shift, ctrl, alt, cmd);
+            Action action = keys.get(combo);
+            Button b = functionButtons[i];
+            b.setUserData(action);
+            b.setText(action == null ? combo.display() : combo.display() + " " + action.label());
+            b.setDisable(action == null);
+        }
+        if (System.getProperty("tc.debug") != null) { // start met -Dtc.debug om de balk te volgen
+            StringBuilder line = new StringBuilder("knoppenbalk:");
+            for (Button b : functionButtons) line.append(" [").append(b.getText()).append(']');
+            System.err.println(line);
+        }
     }
 
     private static List<FilePanel.Tab> restoreTabs(List<Settings.TabState> saved) {
@@ -169,6 +205,7 @@ public final class MainWindow implements FilePanel.Host {
             settings.height = stage.getScene().getHeight();
         }
         settings.save();
+        Remote.disconnectAll();
     }
 
     private static List<Settings.TabState> saveTabs(FilePanel panel) {
@@ -176,7 +213,7 @@ public final class MainWindow implements FilePanel.Host {
         for (FilePanel.Tab t : panel.tabs()) {
             Settings.TabState s = new Settings.TabState();
             Path dir = t.dir();
-            if (ZipOps.inZip(dir)) { // een tab in een zip komt terug in de map van het zip-bestand
+            if (!FileOps.isDefault(dir)) { // een tab in een zip of op een server komt terug op een lokale map
                 Path zip = ZipOps.zipFileOf(dir);
                 dir = zip == null ? HOME : zip.getParent();
             }
@@ -225,6 +262,7 @@ public final class MainWindow implements FilePanel.Host {
     // ---------- toetsen ----------
 
     private void keyPressed(KeyEvent e) {
+        showFunctionKeys(e.isShiftDown(), e.isControlDown(), e.isAltDown(), e.isMetaDown());
         if (stage.getScene().getFocusOwner() instanceof TextInputControl) return;
         if (ops.busy()) {
             e.consume();
@@ -292,7 +330,14 @@ public final class MainWindow implements FilePanel.Host {
         FileEntry cur = p.cursor();
         switch (action) {
             case VIEW -> { if (cur != null && !cur.parent() && !cur.dir()) view(cur); }
-            case EDIT -> { if (cur != null && !cur.parent() && !cur.dir()) openExternally(cur.path(), true); }
+            case EDIT -> {
+                if (cur == null || cur.parent() || cur.dir()) return;
+                if (Remote.isRemote(cur.path())) {
+                    error("Bewerken op de server kan nog niet.\nKopieer het bestand naar je Mac, bewerk het en kopieer het terug.");
+                    return;
+                }
+                openExternally(cur.path(), true);
+            }
             case COPY -> transfer(false);
             case MOVE -> transfer(true);
             case MKDIR -> makeDir();
@@ -335,6 +380,9 @@ public final class MainWindow implements FilePanel.Host {
             case SWITCH_PANEL -> o.focus();
             case TO_LEFT -> sendTo(left);
             case TO_RIGHT -> sendTo(right);
+            case FTP_CONNECT -> ftpConnect();
+            case FTP_NEW -> ftpNew(null);
+            case FTP_DISCONNECT -> ftpDisconnect();
             case SWAP_PANELS -> {
                 Path a = left.dir();
                 Path b = right.dir();
@@ -390,9 +438,9 @@ public final class MainWindow implements FilePanel.Host {
         if (e.parent()) {
             p.goParent();
         } else if (e.dir()) {
-            if (launchFiles && e.name().endsWith(".app") && !ZipOps.inZip(e.path())) launch(List.of("open"), e.path());
+            if (launchFiles && e.name().endsWith(".app") && FileOps.isDefault(e.path())) launch(List.of("open"), e.path());
             else p.navigate(e.path(), null, true);
-        } else if (ZipOps.isArchive(e.name()) && !ZipOps.inZip(e.path())) {
+        } else if (ZipOps.isArchive(e.name()) && FileOps.isDefault(e.path())) {
             try {
                 p.navigate(ZipOps.root(e.path()), null, true);
             } catch (IOException | RuntimeException ex) {
@@ -430,7 +478,7 @@ public final class MainWindow implements FilePanel.Host {
         background.submit(() -> {
             try {
                 Path real = path;
-                if (ZipOps.inZip(path)) {
+                if (!FileOps.isDefault(path)) {
                     Path dir = Files.createTempDirectory("tc-");
                     real = dir.resolve(DirLister.nameOf(path));
                     FileOps.copy(List.of(path), dir, null, false, new FileOps.Listener() {});
@@ -455,7 +503,7 @@ public final class MainWindow implements FilePanel.Host {
     private void reveal() {
         FileEntry cur = active.cursor();
         Path path = cur == null || cur.parent() ? active.dir() : cur.path();
-        if (ZipOps.inZip(path)) path = ZipOps.zipFileOf(path);
+        if (!FileOps.isDefault(path)) path = ZipOps.zipFileOf(path);
         if (path == null) return;
         Path target = path;
         background.submit(() -> {
@@ -469,7 +517,7 @@ public final class MainWindow implements FilePanel.Host {
 
     /** De map op schijf; voor een pad in een zip de map waar het zip-bestand staat. */
     private static Path realDir(Path dir) {
-        if (!ZipOps.inZip(dir)) return dir;
+        if (FileOps.isDefault(dir)) return dir;
         Path zip = ZipOps.zipFileOf(dir);
         return zip == null ? HOME : zip.getParent();
     }
@@ -479,6 +527,12 @@ public final class MainWindow implements FilePanel.Host {
     private boolean refuseZip(Path dir) {
         if (!ZipOps.inZip(dir)) return false;
         error("Wijzigen binnen een zip-bestand kan nog niet.\nKopieer de bestanden er eerst uit.");
+        return true;
+    }
+
+    private boolean refuseRemoteZip() {
+        if (!Remote.isRemote(active.dir()) && !Remote.isRemote(other().dir())) return false;
+        error("In- en uitpakken werkt alleen met lokale mappen.\nKopieer de bestanden eerst naar je Mac.");
         return true;
     }
 
@@ -493,15 +547,18 @@ public final class MainWindow implements FilePanel.Host {
     /** Maakt van wat de gebruiker intypt een pad: ~ is de thuismap, relatief is ten opzichte van base. */
     private static Path resolveInput(String text, Path base) {
         String t = text.trim();
+        Path remote = Remote.parse(t.endsWith("/") && t.length() > 1 ? t.substring(0, t.length() - 1) : t);
+        if (remote != null) return remote.normalize();
         Path p;
         if (t.equals("~")) p = HOME;
         else if (t.startsWith("~/")) p = HOME.resolve(t.substring(2));
-        else p = realDir(base).resolve(t);
+        else if (t.startsWith("/")) p = Path.of(t); // zonder ftp://-voorvoegsel is een absoluut pad altijd lokaal
+        else p = (Remote.isRemote(base) ? base : realDir(base)).resolve(t);
         return p.normalize();
     }
 
     private static String withSlash(Path dir) {
-        String s = dir.toString();
+        String s = ZipOps.display(dir);
         return s.endsWith("/") ? s : s + "/";
     }
 
@@ -532,21 +589,26 @@ public final class MainWindow implements FilePanel.Host {
         }, done(p));
     }
 
-    private void delete(boolean permanent) {
+    private void delete(boolean permanentRequested) {
+        boolean permanent = permanentRequested;
         FilePanel p = active;
         List<FileEntry> targets = p.targets();
         if (targets.isEmpty() || refuseZip(p.dir())) return;
+        boolean remote = Remote.isRemote(p.dir());
+        if (remote) permanent = true; // een server heeft geen prullenbak
         StringBuilder names = new StringBuilder();
         for (int i = 0; i < Math.min(targets.size(), 6); i++) names.append("\n  ").append(targets.get(i).name());
         if (targets.size() > 6) names.append("\n  … en nog ").append(targets.size() - 6);
         String title = permanent ? "Definitief verwijderen" : "Naar de prullenbak";
         String question = permanent
-                ? describe(targets) + " definitief verwijderen? Dit kan niet ongedaan worden gemaakt."
+                ? describe(targets) + (remote ? " van de server verwijderen?" : " definitief verwijderen?")
+                        + " Dit kan niet ongedaan worden gemaakt."
                 : describe(targets) + " naar de prullenbak verplaatsen?";
         if (!Dialogs.confirm(stage, title, question + (targets.size() > 1 ? names : ""))) return;
         List<Path> sources = paths(targets);
+        boolean forever = permanent;
         ops.run(title, listener -> {
-            if (permanent) FileOps.delete(sources, listener);
+            if (forever) FileOps.delete(sources, listener);
             else Trash.move(sources);
         }, done(p));
     }
@@ -642,7 +704,7 @@ public final class MainWindow implements FilePanel.Host {
     private void pack() {
         FilePanel p = active;
         List<FileEntry> targets = p.targets();
-        if (targets.isEmpty() || refuseZip(p.dir())) return;
+        if (targets.isEmpty() || refuseZip(p.dir()) || refuseRemoteZip()) return;
         String base = targets.size() == 1 ? targets.get(0).baseName() : DirLister.nameOf(p.dir());
         if (base.isEmpty()) base = "archief";
         Path targetDir = ZipOps.inZip(other().dir()) ? p.dir() : other().dir();
@@ -665,7 +727,7 @@ public final class MainWindow implements FilePanel.Host {
 
     private void unpack() {
         FilePanel p = active;
-        if (refuseZip(other().dir())) return;
+        if (refuseZip(other().dir()) || refuseRemoteZip()) return;
         List<Path> zips = new ArrayList<>();
         for (FileEntry e : p.targets()) {
             if (!e.dir() && ZipOps.isArchive(e.name()) && !ZipOps.inZip(e.path())) zips.add(e.path());
@@ -687,7 +749,7 @@ public final class MainWindow implements FilePanel.Host {
     // ---------- selectie en klembord ----------
 
     private void sizeIfMarkedDir(FilePanel p, FileEntry e) {
-        if (e == null || e.parent() || !e.dir() || !p.isMarked(e)) return;
+        if (e == null || e.parent() || !e.dir() || !p.isMarked(e) || !FileOps.isDefault(e.path())) return;
         background.submit(() -> {
             long size = FileOps.sizeOf(List.of(e.path()));
             Platform.runLater(() -> {
@@ -705,6 +767,10 @@ public final class MainWindow implements FilePanel.Host {
     private void toClipboard(boolean cut) {
         List<FileEntry> targets = active.targets();
         if (targets.isEmpty() || refuseZip(active.dir())) return;
+        if (Remote.isRemote(active.dir())) {
+            error("Het klembord werkt alleen met lokale bestanden. Gebruik F5 of F6.");
+            return;
+        }
         List<File> files = targets.stream().map(e -> e.path().toFile()).toList();
         ClipboardContent content = new ClipboardContent();
         content.putFiles(files);
@@ -806,6 +872,72 @@ public final class MainWindow implements FilePanel.Host {
         }
     }
 
+    // ---------- FTP ----------
+
+    /** ⌃F: kies een bewaarde server, of maak een nieuwe verbinding. */
+    private void ftpConnect() {
+        if (settings.ftpSites.isEmpty()) {
+            ftpNew(null);
+            return;
+        }
+        List<String> items = new ArrayList<>();
+        for (Settings.FtpSite s : settings.ftpSites) items.add(site(s).prefix() + s.dir);
+        items.add("＋ Nieuwe verbinding");
+        OptionalInt choice = Dialogs.choose(stage, "Verbinden met server", items);
+        if (choice.isEmpty()) return;
+        int i = choice.getAsInt();
+        if (i >= settings.ftpSites.size()) {
+            ftpNew(null);
+            return;
+        }
+        Remote.Site chosen = site(settings.ftpSites.get(i));
+        Path alreadyOpen = Remote.parse(chosen.prefix() + (chosen.dir().startsWith("/") ? chosen.dir() : "/" + chosen.dir()));
+        if (alreadyOpen != null) active.navigate(alreadyOpen, null, true);
+        else ftpNew(chosen);
+    }
+
+    private static Remote.Site site(Settings.FtpSite s) {
+        return new Remote.Site(s.host, s.port, s.user, s.secure, s.dir);
+    }
+
+    private void ftpNew(Remote.Site initial) {
+        Optional<Dialogs.FtpInput> input = Dialogs.ftp(stage, initial);
+        if (input.isEmpty()) return;
+        Remote.Site site = input.get().site();
+        char[] password = input.get().password();
+        boolean save = input.get().save();
+        FilePanel p = active;
+        Path[] start = new Path[1];
+        ops.run("Verbinden met " + site.host(), listener -> start[0] = Remote.connect(site, password), () -> {
+            java.util.Arrays.fill(password, '\0');
+            if (start[0] == null) return;
+            if (save) {
+                settings.ftpSites.removeIf(s -> site(s).prefix().equals(site.prefix()));
+                Settings.FtpSite s = new Settings.FtpSite();
+                s.host = site.host();
+                s.port = site.port();
+                s.user = site.user();
+                s.dir = site.dir();
+                s.secure = site.secure();
+                settings.ftpSites.add(s);
+                settings.save();
+            }
+            p.navigate(start[0], null, true);
+        });
+    }
+
+    private void ftpDisconnect() {
+        Path dir = Remote.isRemote(active.dir()) ? active.dir() : other().dir();
+        if (!Remote.isRemote(dir)) {
+            error("Er is geen paneel met een server verbonden.");
+            return;
+        }
+        java.nio.file.FileSystem fs = dir.getFileSystem();
+        left.evict(x -> x.getFileSystem() == fs);
+        right.evict(x -> x.getFileSystem() == fs);
+        Remote.disconnect(dir);
+    }
+
     // ---------- automatisch verversen ----------
 
     /** Kijkt of een getoonde map op schijf veranderd is, bijvoorbeeld door een ander programma. */
@@ -817,7 +949,7 @@ public final class MainWindow implements FilePanel.Host {
 
     private void poll(FilePanel panel, AtomicBoolean running) {
         Path dir = panel.dir();
-        if (ZipOps.inZip(dir) || !running.compareAndSet(false, true)) return;
+        if (!FileOps.isDefault(dir) || !running.compareAndSet(false, true)) return;
         long known = panel.signature();
         boolean hidden = settings.showHidden;
         background.submit(() -> {

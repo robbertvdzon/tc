@@ -7,7 +7,8 @@ elkaar; die heb ik uit mijn geheugen hersteld. Regels met een `*` stonden niet i
 bron en komen ook uit mijn geheugen.
 
 De kolom **Wanneer** is mijn voorstel; pas hem gerust aan.
-`v1` = eerste versie, `v2` = daarna, `later` = ooit, `nee` = niet zinvol op de Mac.
+`v1` = zit erin. `v2` en `later` zijn niet gebouwd; Robbert heeft op 26 nov 2026 gezegd dat
+die niet nodig zijn. `nee` = niet zinvol op de Mac.
 
 ## Basisregels voor de Mac
 
@@ -198,15 +199,17 @@ commandoregel bereik je met `⌃↓` (er is ook "Terminal hier openen").
 | Ctrl+M | Multi-rename tool | `⌃M` | v2 |
 | Ctrl+Z | Commentaar bij bestand | — | nee |
 | Ctrl+F9 | Bestand afdrukken | — | nee |
-| Ctrl+F | Verbinden met FTP-server | `⌃F` (SFTP) | later |
-| Ctrl+Shift+F | FTP-verbinding verbreken | `⌃⇧F` | later |
-| Ctrl+N | Nieuwe FTP-verbinding | `⌃N` | later |
+| Ctrl+F | Verbinden met FTP-server (bewaarde servers) | `⌃F` | v1 |
+| Ctrl+Shift+F | FTP-verbinding verbreken | `⌃⇧F` | v1 |
+| Ctrl+N | Nieuwe FTP-verbinding | `⌃N` | v1 |
 | Ctrl+Shift+M | FTP-overdrachtsmodus | — | nee |
 
 ## Extra's die alleen op de Mac bestaan
 
 | Functie | Mac | Wanneer |
 |---|---|---|
+| Sorteren door op een kolomtitel te klikken | muis | v1 |
+| Knoppenbalk toont wat F1–F9 doen terwijl je `⌘`, `⌥` of `⇧` vasthoudt | — | v1 |
 | Quick Look | `⌘Y` | v2 |
 | Terminal openen in de huidige map | `⌃⌥T` | v1 |
 | Tonen in Finder | `⌘⇧R` | v2 |
