@@ -1,0 +1,122 @@
+.root {
+    -fx-font-size: 13px;
+}
+
+.file-panel {
+    -fx-border-color: #c8c8c8;
+    -fx-border-width: 0 1 0 0;
+}
+
+/* tabs */
+.tab-bar {
+    -fx-background-color: #e4e4e4;
+    -fx-padding: 3 4 0 4;
+    -fx-spacing: 2;
+    -fx-min-height: 26;
+}
+.tab-chip {
+    -fx-padding: 3 12 3 12;
+    -fx-background-color: #d2d2d2;
+    -fx-background-radius: 5 5 0 0;
+    -fx-text-fill: #444444;
+}
+.tab-chip.active {
+    -fx-background-color: white;
+    -fx-text-fill: black;
+    -fx-font-weight: bold;
+}
+
+/* padbalk: blauw in het actieve paneel */
+.path-bar {
+    -fx-background-color: #b9b9b9;
+    -fx-padding: 4 8 4 8;
+}
+.path-bar .label {
+    -fx-text-fill: #333333;
+}
+.path-bar.active {
+    -fx-background-color: #2f6fd6;
+}
+.path-bar.active .label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.search-label {
+    -fx-background-color: #ffe27a;
+    -fx-background-radius: 3;
+    -fx-padding: 0 6 0 6;
+}
+.path-bar .search-label, .path-bar.active .search-label {
+    -fx-text-fill: black;
+}
+
+/* bestandslijst */
+.table-view {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+.table-view .table-cell {
+    -fx-border-color: transparent;
+    -fx-padding: 0 6 0 6;
+}
+.table-row-cell {
+    -fx-background-color: white;
+    -fx-table-cell-border-color: transparent;
+}
+.table-row-cell.dir .table-cell {
+    -fx-font-weight: bold;
+}
+.table-row-cell.marked .table-cell {
+    -fx-text-fill: #d40000;
+}
+/* cursor: grijs in het inactieve paneel, blauw in het actieve */
+.table-row-cell:selected {
+    -fx-background-color: #d6d6d6;
+}
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: black;
+}
+.table-view:focused .table-row-cell:selected {
+    -fx-background-color: #2f6fd6;
+}
+.table-view:focused .table-row-cell:selected .table-cell {
+    -fx-text-fill: white;
+}
+.table-row-cell.marked:selected .table-cell {
+    -fx-text-fill: #d40000;
+}
+.table-view:focused .table-row-cell.marked:selected .table-cell {
+    -fx-text-fill: #ffd24a;
+}
+
+.status-bar {
+    -fx-background-color: #ececec;
+    -fx-padding: 3 8 3 8;
+    -fx-text-fill: #333333;
+}
+
+.function-bar {
+    -fx-padding: 4;
+    -fx-background-color: #dcdcdc;
+}
+.function-bar .button {
+    -fx-font-size: 12px;
+}
+
+/* viewer */
+.viewer-text {
+    -fx-font-family: "Menlo";
+    -fx-font-size: 12px;
+}
+.viewer-image {
+    -fx-background-color: #2b2b2b;
+}
+
+/* keuzelijsten: nooit horizontaal scrollen */
+.choose-list .scroll-bar:horizontal {
+    -fx-pref-height: 0;
+    -fx-max-height: 0;
+    -fx-opacity: 0;
+}
