@@ -19,13 +19,17 @@ import javafx.scene.control.TableView;
 import javafx.scene.Node;
 import javafx.scene.control.skin.TableColumnHeader;
 import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
@@ -145,6 +149,19 @@ public final class FilePanel extends VBox {
                 if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !row.isEmpty()) {
                     host.open(this, row.getItem());
                 }
+            });
+            // slepen naar Finder of een andere app: de gemarkeerde bestanden als de regel daarbij hoort,
+            // anders alleen de regel waar je begint te slepen
+            row.setOnDragDetected(e -> {
+                if (e.getButton() != MouseButton.PRIMARY || row.isEmpty()) return;
+                List<File> files = dragFiles(row.getItem());
+                if (files.isEmpty()) return;
+                Dragboard board = row.startDragAndDrop(TransferMode.ANY);
+                ClipboardContent content = new ClipboardContent();
+                content.putFiles(files);
+                board.setContent(content);
+                if (System.getProperty("tc.debug") != null) System.err.println("slepen: " + files);
+                e.consume();
             });
             return row;
         });
@@ -446,6 +463,18 @@ public final class FilePanel extends VBox {
         FileEntry cur = cursor();
         if (cur != null && !cur.parent()) result.add(cur);
         return result;
+    }
+
+    /** Wat er meegaat als je vanaf deze regel sleept. Leeg voor ".." en voor bestanden in een zip of op een server. */
+    List<File> dragFiles(FileEntry from) {
+        List<File> files = new ArrayList<>();
+        if (from == null || from.parent() || !FileOps.isDefault(from.path())) return files;
+        if (marked.contains(from.path())) {
+            for (FileEntry e : targets()) files.add(e.path().toFile());
+        } else {
+            files.add(from.path().toFile());
+        }
+        return files;
     }
 
     public boolean isMarked(FileEntry e) {

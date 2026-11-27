@@ -14,7 +14,7 @@ public enum Action {
     DELETE_PERMANENT("Bestand", "Definitief verwijderen", "shift+F8", "alt+cmd+BACK_SPACE"),
     NEW_FILE("Bestand", "Nieuw tekstbestand", "shift+F4"),
     COPY_SAME_DIR("Bestand", "Kopie in dezelfde map", "shift+F5"),
-    RENAME("Bestand", "Hernoemen", "shift+F6"),
+    RENAME("Bestand", "Hernoemen", "shift+F6", "shift+F2"),
     // cmd+F5 werkt pas als de VoiceOver-toets in macOS uit staat; cmd+P werkt altijd
     PACK("Bestand", "Inpakken (zip)", "cmd+F5", "cmd+P"),
     UNPACK("Bestand", "Uitpakken", "cmd+F9", "cmd+F6"),

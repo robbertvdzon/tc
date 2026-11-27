@@ -33,6 +33,14 @@ class KeyMapTest {
     }
 
     @Test
+    void renameIsOnShiftF6AndShiftF2() {
+        KeyMap map = KeyMap.defaults();
+        assertEquals(Action.RENAME, map.get(KeyCombo.parse("shift+F6")));
+        assertEquals(Action.RENAME, map.get(KeyCombo.parse("shift+F2")));
+        assertEquals(Action.REFRESH, map.get(KeyCombo.parse("F2")));
+    }
+
+    @Test
     void defaultsHaveNoKeyBoundTwice() {
         KeyMap map = KeyMap.defaults();
         assertTrue(map.warnings().isEmpty(), map.warnings().toString());

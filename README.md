@@ -102,7 +102,16 @@ hernoemen. In de padbalk en in het kopieervenster staat een server als
 - Handmatig testen kan tegen de nepserver in `src/test/java/com/vdzon/tc/fs/TestFtpServer.java`
   (localhost, poort 2199).
 
+## Slepen naar andere apps
+
+Sleep een bestand of map met de muis uit een paneel naar Finder, Mail, een editor of een
+andere app. Sleep je vanaf een gemarkeerde regel, dan gaan alle gemarkeerde bestanden mee.
+De ontvangende app bepaalt wat er gebeurt: Finder verplaatst binnen dezelfde schijf en
+kopieert naar een andere schijf; met `⌥` ingedrukt kopieert Finder altijd.
+
 ## Bekende beperkingen
+
+- Slepen werkt alleen vanuit tc, niet naar tc toe, en niet vanuit een zip of vanaf een FTP-server.
 
 - In een zip-bestand kun je bladeren, bekijken en eruit kopiëren, maar niet erin schrijven.
 - Geen commandoregel, multi-rename of mappen vergelijken.

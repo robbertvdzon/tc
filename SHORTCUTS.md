@@ -80,12 +80,12 @@ aan als de VoiceOver-toets uit staat. `⌘F1`, `⌘F2`, `⌘F7`, `⌘F9`, de `�
 | Total Commander | Functie | Mac | Wanneer |
 |---|---|---|---|
 | Shift+F1 | Menu eigen kolommen | `⇧F1` | later |
-| Shift+F2 | Mappen vergelijken | `⇧F2` | v2 |
+| Shift+F2 | Mappen vergelijken | — (`⇧F2` is in tc hernoemen) | nee |
 | Shift+F3 | Alleen bestand onder de cursor bekijken | `⇧F3` | v2 |
 | Shift+F4 | Nieuw tekstbestand maken en openen | `⇧F4` | v1 |
 | Shift+F5 | Kopiëren binnen dezelfde map | `⇧F5` | v1 |
 | Shift+Ctrl+F5 | Snelkoppeling maken | `⇧⌥F5`: symlink | later |
-| Shift+F6 | Inline hernoemen | `⇧F6` | v1 |
+| Shift+F6 | Inline hernoemen | `⇧F6` en `⇧F2` | v1 |
 | Shift+F10 | Contextmenu | `⇧F10`, rechtsklik | v2 |
 | Shift+Esc | Minimaliseren | `⌘M` | v1 |
 
