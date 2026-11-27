@@ -88,7 +88,13 @@ kopiëren en verplaatsen in beide richtingen, `F7` nieuwe map, `F8` verwijderen,
 hernoemen. In de padbalk en in het kopieervenster staat een server als
 `ftp://gebruiker@server/pad`.
 
-- Wachtwoorden worden nooit opgeslagen; je typt ze bij elke verbinding opnieuw.
+- Met het vinkje "Wachtwoord bewaren in de macOS-sleutelhanger" hoef je het wachtwoord maar
+  één keer te typen. Het staat dan in je sleutelhanger (dienst `tc-ftp`, te zien in de app
+  Sleutelhangertoegang) en nooit in `state.json`. Kies je een bewaarde server met `⌃F`, dan
+  verbindt tc meteen. Haal je het vinkje weg, dan wordt het wachtwoord uit de sleutelhanger gewist.
+- Het wachtwoord wordt pas bewaard nadat de verbinding gelukt is. Andere programma's die onder
+  jouw account draaien kunnen het via het commando `security` opvragen; het is beschermd tegen
+  anderen, niet tegen je eigen programma's.
 - FTP en FTPS (expliciete TLS) worden ondersteund, SFTP niet. Gewone FTP stuurt je
   wachtwoord onversleuteld over het netwerk.
 - FTPS is niet tegen een echte server getest; FTP wel tegen een testserver.

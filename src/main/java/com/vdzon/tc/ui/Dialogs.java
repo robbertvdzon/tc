@@ -1,6 +1,7 @@
 package com.vdzon.tc.ui;
 
 import com.vdzon.tc.fs.FileOps;
+import com.vdzon.tc.fs.Keychain;
 import com.vdzon.tc.fs.Remote;
 import com.vdzon.tc.fs.ZipOps;
 import javafx.application.Platform;
@@ -151,10 +152,13 @@ final class Dialogs {
         return result.isPresent() && result.get() >= 0 ? OptionalInt.of(result.get()) : OptionalInt.empty();
     }
 
-    record FtpInput(Remote.Site site, char[] password, boolean save) {}
+    record FtpInput(Remote.Site site, char[] password, boolean save, boolean savePassword) {}
 
-    /** Venster voor een FTP-verbinding. Het wachtwoord wordt alleen voor deze sessie gebruikt. */
-    static Optional<FtpInput> ftp(Window owner, Remote.Site initial) {
+    /**
+     * Venster voor een FTP-verbinding.
+     * @param passwordSaved of het vinkje "wachtwoord bewaren" al aan moet staan
+     */
+    static Optional<FtpInput> ftp(Window owner, Remote.Site initial, boolean passwordSaved) {
         Dialog<FtpInput> d = new Dialog<>();
         d.initOwner(owner);
         d.setTitle("Verbinden met FTP-server");
@@ -166,8 +170,14 @@ final class Dialogs {
         TextField dir = new TextField(initial == null ? "/" : initial.dir());
         CheckBox secure = new CheckBox("Versleuteld (FTPS, expliciete TLS)");
         secure.setSelected(initial != null && initial.secure());
-        CheckBox save = new CheckBox("Server bewaren (zonder wachtwoord)");
+        CheckBox save = new CheckBox("Server bewaren");
         save.setSelected(true);
+        CheckBox savePassword = new CheckBox(Keychain.available()
+                ? "Wachtwoord bewaren in de macOS-sleutelhanger"
+                : "Wachtwoord bewaren (alleen op macOS)");
+        savePassword.setSelected(passwordSaved && Keychain.available());
+        savePassword.disableProperty().bind(save.selectedProperty().not().or(
+                new javafx.beans.property.SimpleBooleanProperty(!Keychain.available())));
         host.setPromptText("ftp.voorbeeld.nl");
         user.setPromptText("leeg = anoniem");
         host.setPrefColumnCount(28);
@@ -184,6 +194,7 @@ final class Dialogs {
         grid.add(dir, 1, 3, 3, 1);
         grid.add(secure, 1, 4, 3, 1);
         grid.add(save, 1, 5, 3, 1);
+        grid.add(savePassword, 1, 6, 3, 1);
         d.getDialogPane().setContent(grid);
         ButtonType connect = new ButtonType("Verbinden", ButtonBar.ButtonData.OK_DONE);
         d.getDialogPane().getButtonTypes().addAll(connect, ButtonType.CANCEL);
@@ -199,7 +210,8 @@ final class Dialogs {
                 portNumber = 21;
             }
             Remote.Site site = new Remote.Site(host.getText(), portNumber, user.getText(), secure.isSelected(), dir.getText());
-            return new FtpInput(site, password.getText().toCharArray(), save.isSelected());
+            return new FtpInput(site, password.getText().toCharArray(), save.isSelected(),
+                    save.isSelected() && savePassword.isSelected() && Keychain.available());
         });
         Platform.runLater(() -> (initial == null ? host : password).requestFocus());
         return d.showAndWait();

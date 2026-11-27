@@ -22,7 +22,7 @@ public final class Settings {
         public boolean ascending = true;
     }
 
-    /** Een bewaarde FTP-verbinding. Wachtwoorden worden nooit opgeslagen. */
+    /** Een bewaarde FTP-verbinding. Het wachtwoord staat niet in dit bestand maar in de sleutelhanger. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class FtpSite {
         public String host = "";
@@ -30,6 +30,8 @@ public final class Settings {
         public String user = "";
         public String dir = "/";
         public boolean secure;
+        /** Of het wachtwoord in de macOS-sleutelhanger staat. Het wachtwoord zelf staat hier nooit. */
+        public boolean passwordSaved;
     }
 
     public List<FtpSite> ftpSites = new ArrayList<>();

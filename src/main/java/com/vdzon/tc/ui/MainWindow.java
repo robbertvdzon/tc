@@ -4,6 +4,7 @@ import com.vdzon.tc.config.Settings;
 import com.vdzon.tc.fs.DirLister;
 import com.vdzon.tc.fs.FileEntry;
 import com.vdzon.tc.fs.FileOps;
+import com.vdzon.tc.fs.Keychain;
 import com.vdzon.tc.fs.Remote;
 import com.vdzon.tc.fs.SortKey;
 import com.vdzon.tc.fs.Trash;
@@ -894,39 +895,78 @@ public final class MainWindow implements FilePanel.Host {
             ftpNew(null);
             return;
         }
-        Remote.Site chosen = site(settings.ftpSites.get(i));
+        Settings.FtpSite saved = settings.ftpSites.get(i);
+        Remote.Site chosen = site(saved);
         Path alreadyOpen = Remote.parse(chosen.prefix() + (chosen.dir().startsWith("/") ? chosen.dir() : "/" + chosen.dir()));
-        if (alreadyOpen != null) active.navigate(alreadyOpen, null, true);
-        else ftpNew(chosen);
+        if (alreadyOpen != null) {
+            active.navigate(alreadyOpen, null, true);
+            return;
+        }
+        char[] stored = saved.passwordSaved ? Keychain.load(chosen.prefix()) : null;
+        if (stored != null) {
+            // wachtwoord uit de sleutelhanger: meteen verbinden; lukt dat niet, dan alsnog het venster
+            ftpOpen(chosen, stored, true, true, () -> ftpNew(chosen));
+        } else {
+            ftpNew(chosen);
+        }
     }
 
     private static Remote.Site site(Settings.FtpSite s) {
         return new Remote.Site(s.host, s.port, s.user, s.secure, s.dir);
     }
 
+    private Settings.FtpSite savedSite(Remote.Site site) {
+        for (Settings.FtpSite s : settings.ftpSites) {
+            if (site(s).prefix().equals(site.prefix())) return s;
+        }
+        return null;
+    }
+
     private void ftpNew(Remote.Site initial) {
-        Optional<Dialogs.FtpInput> input = Dialogs.ftp(stage, initial);
+        Settings.FtpSite known = initial == null ? null : savedSite(initial);
+        Optional<Dialogs.FtpInput> input = Dialogs.ftp(stage, initial, known != null && known.passwordSaved);
         if (input.isEmpty()) return;
-        Remote.Site site = input.get().site();
-        char[] password = input.get().password();
-        boolean save = input.get().save();
+        ftpOpen(input.get().site(), input.get().password(), input.get().save(), input.get().savePassword(), null);
+    }
+
+    /**
+     * @param save of de server in de lijst komt
+     * @param savePassword of het wachtwoord in de sleutelhanger komt; anders wordt een eerder bewaard wachtwoord gewist
+     * @param onFailure wat er gebeurt als verbinden mislukt, of null
+     */
+    private void ftpOpen(Remote.Site site, char[] password, boolean save, boolean savePassword, Runnable onFailure) {
         FilePanel p = active;
         Path[] start = new Path[1];
-        ops.run("Verbinden met " + site.host(), listener -> start[0] = Remote.connect(site, password), () -> {
+        String[] keychainError = new String[1];
+        boolean keep = save && savePassword && password.length > 0; // een leeg wachtwoord valt niet te bewaren
+        ops.run("Verbinden met " + site.host(), listener -> {
+            start[0] = Remote.connect(site, password);
+            try { // pas bewaren als het wachtwoord bewezen klopt
+                if (keep) Keychain.save(site.prefix(), password);
+                else Keychain.delete(site.prefix());
+            } catch (IOException e) {
+                keychainError[0] = e.getMessage();
+            }
+        }, () -> {
             java.util.Arrays.fill(password, '\0');
-            if (start[0] == null) return;
+            if (start[0] == null) {
+                if (onFailure != null) onFailure.run();
+                return;
+            }
+            settings.ftpSites.removeIf(s -> site(s).prefix().equals(site.prefix()));
             if (save) {
-                settings.ftpSites.removeIf(s -> site(s).prefix().equals(site.prefix()));
                 Settings.FtpSite s = new Settings.FtpSite();
                 s.host = site.host();
                 s.port = site.port();
                 s.user = site.user();
                 s.dir = site.dir();
                 s.secure = site.secure();
+                s.passwordSaved = keep && keychainError[0] == null;
                 settings.ftpSites.add(s);
-                settings.save();
             }
+            settings.save();
             p.navigate(start[0], null, true);
+            if (keychainError[0] != null) error(keychainError[0]);
         });
     }
 
