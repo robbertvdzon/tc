@@ -21,6 +21,22 @@ tc
 
 Met een map erachter opent het actieve paneel daar, bijvoorbeeld `tc ~/git`.
 
+## Starten zonder te installeren
+
+Als je geen `.app` mag of wilt installeren, start je tc met gewone java:
+
+```bash
+./run.sh
+```
+
+Dat bouwt de jars als dat nodig is (Java 21 of nieuwer en Maven) en start daarna
+`java -cp "target/app/*" com.vdzon.tc.Launcher`. Een map erachter werkt ook: `./run.sh ~/git`.
+Bouw op de machine waar je hem draait: Maven haalt de JavaFX-onderdelen voor dat platform op,
+dus de map `target/app` van een Apple Silicon-Mac werkt niet op een Intel-Mac of op Windows.
+
+tc is voor macOS gemaakt. Prullenbak, openen met de standaard-app, Terminal en Quick Look
+gebruiken macOS-commando's en werken niet op Windows of Linux.
+
 ## Eenmalig instellen op de Mac
 
 1. **Functietoetsen.** Systeeminstellingen → Toetsenbord → "Gebruik F1, F2 enz. als
